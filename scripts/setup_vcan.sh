@@ -1,34 +1,21 @@
 #!/usr/bin/env bash
-# Idempotently bring up a vcan interface for SocketCAN testing.
-#
-# Safe to run repeatedly. On non-Linux hosts (or kernels without vcan) it prints
-# a notice and exits 0 so the harness can fall back to python-can's virtual bus.
-set -u
+# Bring up a virtual SocketCAN interface (default vcan0). Safe to run repeatedly.
+# Needs root or sudo. Ubuntu 24.04 and older keep the module in linux-modules-extra-$(uname -r).
+# On other systems than Linux there is nothing to do: the harness uses a virtual bus.
+set -euo pipefail
 
 IFACE="${1:-vcan0}"
 
 if [[ "$(uname -s)" != "Linux" ]]; then
-    echo "setup_vcan: non-Linux host ($(uname -s)); skipping vcan, harness will use virtual bus"
+    echo "setup_vcan: SocketCAN needs Linux; configs/rig_sim.yaml will use a virtual bus"
     exit 0
 fi
 
-if ! command -v ip >/dev/null 2>&1; then
-    echo "setup_vcan: 'ip' not found; skipping vcan, harness will use virtual bus"
-    exit 0
+as_root() { if [[ $EUID -eq 0 ]]; then "$@"; else sudo "$@"; fi; }
+
+if ! ip link show "$IFACE" >/dev/null 2>&1; then
+    as_root modprobe vcan
+    as_root ip link add dev "$IFACE" type vcan
 fi
-
-# Load the module (ignore failure - may be builtin or absent).
-modprobe vcan 2>/dev/null || true
-
-if ip link show "$IFACE" >/dev/null 2>&1; then
-    echo "setup_vcan: $IFACE already exists"
-else
-    if ip link add dev "$IFACE" type vcan 2>/dev/null; then
-        echo "setup_vcan: created $IFACE"
-    else
-        echo "setup_vcan: could not create $IFACE (no vcan support); using virtual bus"
-        exit 0
-    fi
-fi
-
-ip link set up "$IFACE" && echo "setup_vcan: $IFACE is up"
+as_root ip link set up "$IFACE"
+ip -details -brief link show "$IFACE"

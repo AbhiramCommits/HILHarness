@@ -1,0 +1,518 @@
+{
+  "cycles": 50,
+  "clean": 46,
+  "clean_rate": 92.0,
+  "boot_p50": 5268.414,
+  "boot_p95": 5374.166,
+  "boot_max": 7523.079,
+  "items": [
+    {
+      "cycle_id": 1,
+      "run_id": 1,
+      "cycle_index": 1,
+      "clean_boot": 1,
+      "boot_ms": 5335.089,
+      "flash_ms": 0.4381800000032854,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 2,
+      "run_id": 1,
+      "cycle_index": 2,
+      "clean_boot": 1,
+      "boot_ms": 5374.166,
+      "flash_ms": 0.5128709999837611,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 3,
+      "run_id": 1,
+      "cycle_index": 3,
+      "clean_boot": 1,
+      "boot_ms": 5318.926,
+      "flash_ms": 0.3921899999852485,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 4,
+      "run_id": 1,
+      "cycle_index": 4,
+      "clean_boot": 1,
+      "boot_ms": 5173.512,
+      "flash_ms": 0.41836000002604123,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 5,
+      "run_id": 1,
+      "cycle_index": 5,
+      "clean_boot": 1,
+      "boot_ms": null,
+      "flash_ms": null,
+      "fault_spec": "can:FrameLoss"
+    },
+    {
+      "cycle_id": 6,
+      "run_id": 1,
+      "cycle_index": 6,
+      "clean_boot": 1,
+      "boot_ms": 5215.659,
+      "flash_ms": 0.4393069999935051,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 7,
+      "run_id": 1,
+      "cycle_index": 7,
+      "clean_boot": 1,
+      "boot_ms": 5268.414,
+      "flash_ms": 0.4952649999836467,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 8,
+      "run_id": 1,
+      "cycle_index": 8,
+      "clean_boot": 1,
+      "boot_ms": 5228.922,
+      "flash_ms": 0.38626599999247446,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 9,
+      "run_id": 1,
+      "cycle_index": 9,
+      "clean_boot": 1,
+      "boot_ms": 5204.081,
+      "flash_ms": 0.3549040000052628,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 10,
+      "run_id": 1,
+      "cycle_index": 10,
+      "clean_boot": 0,
+      "boot_ms": 4772.056,
+      "flash_ms": null,
+      "fault_spec": "missing:wifi"
+    },
+    {
+      "cycle_id": 11,
+      "run_id": 1,
+      "cycle_index": 11,
+      "clean_boot": 1,
+      "boot_ms": 5240.118,
+      "flash_ms": 0.4365590000077191,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 12,
+      "run_id": 1,
+      "cycle_index": 12,
+      "clean_boot": 1,
+      "boot_ms": 5271.316,
+      "flash_ms": 0.44232100000840546,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 13,
+      "run_id": 1,
+      "cycle_index": 13,
+      "clean_boot": 1,
+      "boot_ms": 5193.44,
+      "flash_ms": 0.3720699999973931,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 14,
+      "run_id": 1,
+      "cycle_index": 14,
+      "clean_boot": 1,
+      "boot_ms": 5266.26,
+      "flash_ms": 0.36527099999261736,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 15,
+      "run_id": 1,
+      "cycle_index": 15,
+      "clean_boot": 1,
+      "boot_ms": null,
+      "flash_ms": null,
+      "fault_spec": "can:StaleSignal"
+    },
+    {
+      "cycle_id": 16,
+      "run_id": 1,
+      "cycle_index": 16,
+      "clean_boot": 1,
+      "boot_ms": 5347.995,
+      "flash_ms": 0.4025240000089525,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 17,
+      "run_id": 1,
+      "cycle_index": 17,
+      "clean_boot": 1,
+      "boot_ms": 5325.454,
+      "flash_ms": 0.36508499999854394,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 18,
+      "run_id": 1,
+      "cycle_index": 18,
+      "clean_boot": 1,
+      "boot_ms": 5196.813,
+      "flash_ms": 0.370774999993273,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 19,
+      "run_id": 1,
+      "cycle_index": 19,
+      "clean_boot": 1,
+      "boot_ms": 5324.279,
+      "flash_ms": 0.44196800001827796,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 20,
+      "run_id": 1,
+      "cycle_index": 20,
+      "clean_boot": 0,
+      "boot_ms": 5217.902,
+      "flash_ms": null,
+      "fault_spec": "fail:audio"
+    },
+    {
+      "cycle_id": 21,
+      "run_id": 1,
+      "cycle_index": 21,
+      "clean_boot": 1,
+      "boot_ms": 5189.958,
+      "flash_ms": 0.49158300001295174,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 22,
+      "run_id": 1,
+      "cycle_index": 22,
+      "clean_boot": 1,
+      "boot_ms": 5375.929,
+      "flash_ms": 0.37121100001513696,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 23,
+      "run_id": 1,
+      "cycle_index": 23,
+      "clean_boot": 1,
+      "boot_ms": 5357.526,
+      "flash_ms": 0.3483959999925901,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 24,
+      "run_id": 1,
+      "cycle_index": 24,
+      "clean_boot": 1,
+      "boot_ms": 5321.404,
+      "flash_ms": 0.35446599997612793,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 25,
+      "run_id": 1,
+      "cycle_index": 25,
+      "clean_boot": 1,
+      "boot_ms": null,
+      "flash_ms": null,
+      "fault_spec": "can:BadDLC"
+    },
+    {
+      "cycle_id": 26,
+      "run_id": 1,
+      "cycle_index": 26,
+      "clean_boot": 1,
+      "boot_ms": 5262.312,
+      "flash_ms": 0.44059300000753865,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 27,
+      "run_id": 1,
+      "cycle_index": 27,
+      "clean_boot": 1,
+      "boot_ms": 5295.649,
+      "flash_ms": 0.37845999997898616,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 28,
+      "run_id": 1,
+      "cycle_index": 28,
+      "clean_boot": 1,
+      "boot_ms": 5263.602,
+      "flash_ms": 0.34778299999516094,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 29,
+      "run_id": 1,
+      "cycle_index": 29,
+      "clean_boot": 1,
+      "boot_ms": 5332.8,
+      "flash_ms": 0.4635489999600395,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 30,
+      "run_id": 1,
+      "cycle_index": 30,
+      "clean_boot": 0,
+      "boot_ms": 8090.969,
+      "flash_ms": null,
+      "fault_spec": "hang:usb"
+    },
+    {
+      "cycle_id": 31,
+      "run_id": 1,
+      "cycle_index": 31,
+      "clean_boot": 1,
+      "boot_ms": 5221.241,
+      "flash_ms": 0.43372999999746753,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 32,
+      "run_id": 1,
+      "cycle_index": 32,
+      "clean_boot": 1,
+      "boot_ms": 5310.058,
+      "flash_ms": 0.33938199999283825,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 33,
+      "run_id": 1,
+      "cycle_index": 33,
+      "clean_boot": 1,
+      "boot_ms": 5213.424,
+      "flash_ms": 0.3501200000073368,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 34,
+      "run_id": 1,
+      "cycle_index": 34,
+      "clean_boot": 1,
+      "boot_ms": 5194.438,
+      "flash_ms": 0.3827950000072633,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 35,
+      "run_id": 1,
+      "cycle_index": 35,
+      "clean_boot": 1,
+      "boot_ms": null,
+      "flash_ms": null,
+      "fault_spec": "can:SignalOutOfRange"
+    },
+    {
+      "cycle_id": 36,
+      "run_id": 1,
+      "cycle_index": 36,
+      "clean_boot": 1,
+      "boot_ms": 5337.348,
+      "flash_ms": 0.4471500000136075,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 37,
+      "run_id": 1,
+      "cycle_index": 37,
+      "clean_boot": 1,
+      "boot_ms": 5296.855,
+      "flash_ms": 0.3382829999623027,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 38,
+      "run_id": 1,
+      "cycle_index": 38,
+      "clean_boot": 1,
+      "boot_ms": 5351.988,
+      "flash_ms": 0.4470459999765808,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 39,
+      "run_id": 1,
+      "cycle_index": 39,
+      "clean_boot": 1,
+      "boot_ms": 5234.821,
+      "flash_ms": 0.4579210000201783,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 40,
+      "run_id": 1,
+      "cycle_index": 40,
+      "clean_boot": 1,
+      "boot_ms": 7523.079,
+      "flash_ms": null,
+      "fault_spec": "slow_boot"
+    },
+    {
+      "cycle_id": 41,
+      "run_id": 1,
+      "cycle_index": 41,
+      "clean_boot": 1,
+      "boot_ms": 5339.857,
+      "flash_ms": 0.4621960000008585,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 42,
+      "run_id": 1,
+      "cycle_index": 42,
+      "clean_boot": 1,
+      "boot_ms": 5190.017,
+      "flash_ms": 0.46099000002186585,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 43,
+      "run_id": 1,
+      "cycle_index": 43,
+      "clean_boot": 1,
+      "boot_ms": 5172.354,
+      "flash_ms": 0.44161199997461154,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 44,
+      "run_id": 1,
+      "cycle_index": 44,
+      "clean_boot": 1,
+      "boot_ms": 5268.72,
+      "flash_ms": 0.407733000031385,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 45,
+      "run_id": 1,
+      "cycle_index": 45,
+      "clean_boot": 1,
+      "boot_ms": null,
+      "flash_ms": null,
+      "fault_spec": "can:BusSilence"
+    },
+    {
+      "cycle_id": 46,
+      "run_id": 1,
+      "cycle_index": 46,
+      "clean_boot": 1,
+      "boot_ms": 5263.608,
+      "flash_ms": 0.3984829999694739,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 47,
+      "run_id": 1,
+      "cycle_index": 47,
+      "clean_boot": 1,
+      "boot_ms": 5232.25,
+      "flash_ms": 0.33864100004166175,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 48,
+      "run_id": 1,
+      "cycle_index": 48,
+      "clean_boot": 1,
+      "boot_ms": 5217.11,
+      "flash_ms": 0.45894900000575944,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 49,
+      "run_id": 1,
+      "cycle_index": 49,
+      "clean_boot": 1,
+      "boot_ms": 5336.318,
+      "flash_ms": 0.3588829999898735,
+      "fault_spec": ""
+    },
+    {
+      "cycle_id": 50,
+      "run_id": 1,
+      "cycle_index": 50,
+      "clean_boot": 0,
+      "boot_ms": 4861.134,
+      "flash_ms": null,
+      "fault_spec": "missing:camera"
+    }
+  ],
+  "run_id": 1,
+  "can_backend": "socketcan",
+  "faults_injected": 10,
+  "faults_detected": 10,
+  "fault_detection_pct": 100.0,
+  "boot_ms_p95": 5358.358,
+  "boot_ms_p50": 5267.3369999999995,
+  "boot_ms_max": 5375.929,
+  "driver_init_ms_p95": 547.81445,
+  "can_frame_loss_pct_max": 0.0,
+  "can_period_jitter_ms_max": 1.3003397961052094,
+  "cpu_pct_max": 139.4,
+  "rss_mb_max": 46.921875,
+  "io_pass_rate": 100.0,
+  "driver_init_by_driver": {
+    "display": {
+      "count": 40,
+      "p50": 140.268,
+      "p95": 144.9325,
+      "mean": 140.4314,
+      "max": 145.582
+    },
+    "audio": {
+      "count": 40,
+      "p50": 210.0095,
+      "p95": 216.89939999999999,
+      "mean": 209.849,
+      "max": 217.756
+    },
+    "bt": {
+      "count": 40,
+      "p50": 332.813,
+      "p95": 342.7625,
+      "mean": 331.14057499999996,
+      "max": 342.987
+    },
+    "wifi": {
+      "count": 40,
+      "p50": 539.5125,
+      "p95": 559.6813000000001,
+      "mean": 540.49995,
+      "max": 561.21
+    },
+    "usb": {
+      "count": 40,
+      "p50": 94.971,
+      "p95": 98.5142,
+      "mean": 95.09617500000002,
+      "max": 98.595
+    },
+    "camera": {
+      "count": 40,
+      "p50": 412.1915,
+      "p95": 425.57495,
+      "mean": 411.261075,
+      "max": 426.302
+    }
+  }
+}

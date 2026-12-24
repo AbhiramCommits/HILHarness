@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class PowerConfig(BaseModel):
@@ -81,6 +81,14 @@ class RigConfig(BaseModel):
     )
     gates: Gates = Field(default_factory=Gates)
     results_dir: str = "results"
+
+    @model_validator(mode="after")
+    def _hardware_needs_a_real_bus(self) -> RigConfig:
+        if self.target == "hw":
+            if self.can.backend == "virtual":
+                raise ValueError("a hardware rig cannot use a virtual CAN bus")
+            self.can.backend = "socketcan"
+        return self
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> RigConfig:

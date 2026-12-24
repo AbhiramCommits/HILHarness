@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from simtarget.can_node import CanFaults, PyCanNode
+from simtarget.can_node import CanFaults, make_node
 
 from .config import RigConfig
 from .drivers.canbus import CanBus
@@ -116,7 +116,7 @@ def _clean_cycle(
 
     # CAN load test
     can = CanBus(cfg.can)
-    node = PyCanNode(can.channel, cfg.can.dbc_path)
+    node = make_node(can)
     node.start()
     try:
         time.sleep(0.2)
@@ -125,7 +125,7 @@ def _clean_cycle(
         node.stop()
     loss = can.sequence_loss_stats(frames)
     jitter = _jitter_ms(frames)
-    can_findings = detect_faults(frames, db=can.dbc)
+    can_findings = detect_faults(frames, db=can.dbc, window=can.window)
     can.close()
 
     io_ok = _io_checks(base, cfg)
@@ -214,14 +214,14 @@ def _can_fault_cycle(
     cfg: RigConfig, store: MetricsStore, run_id: int, i: int, faults: CanFaults, kind: str
 ) -> bool:
     can = CanBus(cfg.can)
-    node = PyCanNode(can.channel, cfg.can.dbc_path, faults=faults)
+    node = make_node(can, faults)
     node.start()
     try:
         time.sleep(0.2)
         frames = can.stream(1.2)
     finally:
         node.stop()
-    kinds = fault_kinds(detect_faults(frames, db=can.dbc))
+    kinds = fault_kinds(detect_faults(frames, db=can.dbc, window=can.window))
     detected = kind in kinds
     can.close()
     store.record_measurement(
@@ -248,6 +248,8 @@ def run_soak(
     store = MetricsStore(store_path)
     run_id = store.new_run("soak", notes=f"cycles={cycles}", git_sha=_git_sha())
     base = Rig(cfg)
+    can_backend = base.can().backend
+    base.close_can()
     faults_injected = 0
     faults_detected = 0
     try:
@@ -277,6 +279,7 @@ def run_soak(
     summary.update(
         {
             "run_id": run_id,
+            "can_backend": can_backend,
             "faults_injected": faults_injected,
             "faults_detected": faults_detected,
             "fault_detection_pct": detection_pct,

@@ -53,20 +53,19 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-binaries
-          path: native
-        continue-on-error: true
-      - name: build native (fallback)
-        run: make -C native
-      - name: setup vcan (non-fatal)
-        run: bash scripts/setup_vcan.sh || echo "vcan unavailable; using virtual bus"
-      - name: show CAN backend
-        run: python -c "from hilharness.config import RigConfig; from hilharness.drivers.canbus import CanBus; b=CanBus(RigConfig.from_yaml('configs/rig_sim.yaml').can); print('CAN backend:', b.backend); b.close()"
-      - name: pytest (coverage gate)
+      - run: make -C native
+      - name: SocketCAN interface vcan0
         run: |
-          pytest -m "hil and sim" \
+          sudo modprobe vcan || {
+            sudo apt-get update -q
+            sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
+          }
+          bash scripts/setup_vcan.sh
+      - name: pytest (coverage gate)
+        env:
+          HIL_REQUIRE_VCAN: "1"
+        run: |
+          pytest tests -m "hil and sim" --config configs/rig_vcan.yaml \
             --cov=hilharness --cov-report=term-missing --cov-fail-under=80 \
             --junitxml=results/junit.xml
       - uses: actions/upload-artifact@v4
@@ -79,6 +78,8 @@ jobs:
     name: soak + release gates
     runs-on: ubuntu-latest
     needs: [native, test]
+    env:
+      HIL_REQUIRE_VCAN: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -86,18 +87,25 @@ jobs:
           python-version: "3.11"
       - run: pip install -e ".[dev]"
       - run: make -C native
-      - name: setup vcan (non-fatal)
-        run: bash scripts/setup_vcan.sh || echo "vcan unavailable; using virtual bus"
+      - name: SocketCAN interface vcan0
+        run: |
+          sudo modprobe vcan || {
+            sudo apt-get update -q
+            sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
+          }
+          bash scripts/setup_vcan.sh
       - name: generate suite results JSON
-        run: hil run --suite all --config configs/rig_sim.yaml || true
-      - name: soak 30 cycles
-        run: hil soak --cycles 30 --config configs/rig_sim.yaml
+        run: hil run --suite all --config configs/rig_vcan.yaml || true
+      - name: soak 50 cycles
+        run: hil soak --cycles 50 --config configs/rig_vcan.yaml
+      - name: 30 s of CAN traffic
+        run: hil can-test --duration 30 --config configs/rig_vcan.yaml | tee results/can_test.txt
       - name: prometheus textfile
-        run: hil prom --config configs/rig_sim.yaml
+        run: hil prom --config configs/rig_vcan.yaml
       - name: release-readiness report (gates)
         run: |
           set +e
-          hil report --config configs/rig_sim.yaml
+          hil report --config configs/rig_vcan.yaml
           code=$?
           echo "## HIL release-readiness" >> "$GITHUB_STEP_SUMMARY"
           cat reports/release_readiness.md >> "$GITHUB_STEP_SUMMARY"
@@ -114,3 +122,4 @@ jobs:
             results/hil_metrics.prom
             results/hil_results.json
             results/soak_summary.json
+            results/can_test.txt

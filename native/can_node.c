@@ -16,6 +16,7 @@
 #define _DEFAULT_SOURCE
 
 #include <errno.h>
+#include <math.h>
 #include <linux/can.h>
 #include <linux/can/raw.h>
 #include <net/if.h>
@@ -41,8 +42,10 @@
 
 struct sched_entry {
     uint32_t id;
+    const char *name;
     double period_s;
     double next;
+    unsigned long sent;
 };
 
 static volatile sig_atomic_t g_stop = 0;
@@ -137,8 +140,8 @@ int main(int argc, char **argv) {
     srand(1234);
 
     struct sched_entry sched[] = {
-        {ID_VEH_SPEED, 0.020, 0.0}, {ID_MUX, 0.050, 0.0},  {ID_HVAC, 0.100, 0.0},
-        {ID_DISPLAY, 0.100, 0.0},   {ID_AUDIO, 0.100, 0.0}, {ID_BT, 0.200, 0.0},
+        {ID_VEH_SPEED, "VEH_SPEED", 0.020, 0.0, 0}, {ID_MUX, "VEH_MUX", 0.050, 0.0, 0},  {ID_HVAC, "HVAC_STATUS", 0.100, 0.0, 0},
+        {ID_DISPLAY, "DISPLAY_STATUS", 0.100, 0.0, 0},   {ID_AUDIO, "AUDIO_STATUS", 0.100, 0.0, 0}, {ID_BT, "BT_STATUS", 0.200, 0.0, 0},
     };
     const size_t nsched = sizeof(sched) / sizeof(sched[0]);
 
@@ -148,6 +151,7 @@ int main(int argc, char **argv) {
     for (size_t i = 0; i < nsched; i++)
         sched[i].next = start;
     uint8_t counter = 0;
+    int write_failed = 0;
 
     while (!g_stop) {
         double t = now_s();
@@ -184,19 +188,24 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i < nsched; i++) {
             if (t < sched[i].next)
                 continue;
-            sched[i].next = t + sched[i].period_s;
+            sched[i].next += sched[i].period_s; /* keep the rate: no drift */
+            if (sched[i].next < t)
+                sched[i].next = t; /* but no burst after a stall */
 
             uint8_t data[8];
             memset(data, 0, sizeof(data));
             if (sched[i].id == ID_VEH_SPEED) {
                 counter = (uint8_t)((counter + 1) % 16);
-                uint32_t speed_raw = 6000; /* 60.00 km/h */
+                double run = t - start;
+                uint32_t speed_raw = (uint32_t)lround((60.0 + 40.0 * sin(run / 4.0)) * 100.0);
                 if (stale_signal && strcmp(stale_signal, "VehicleSpeed") == 0)
                     speed_raw = 4200;
                 if (out_of_range && strcmp(out_of_range, "VehicleSpeed") == 0)
                     speed_raw = 30000; /* 300.00 km/h, above DBC max */
                 set_signal(data, 0, 16, speed_raw);
                 set_signal(data, 16, 4, 3); /* GearPos = Drive */
+                set_signal(data, 21, 8, (uint32_t)lround((20.0 + 15.0 * sin(run / 3.0)) / 0.4));
+                set_signal(data, 29, 16, (uint32_t)lround((1800.0 + 900.0 * sin(run / 3.0)) * 4.0));
                 set_signal(data, 45, 4, counter);
             } else if (sched[i].id == ID_HVAC) {
                 set_signal(data, 0, 8, 44);  /* SetpointTemp 22.0 */
@@ -209,12 +218,15 @@ int main(int argc, char **argv) {
             } else if (sched[i].id == ID_AUDIO) {
                 set_signal(data, 0, 7, 30); /* Volume */
                 set_signal(data, 7, 3, 2);  /* AudioSource=USB */
+                set_signal(data, 11, 8, 15); /* Balance 0 */
+                set_signal(data, 19, 8, 15); /* Fader 0 */
             } else if (sched[i].id == ID_BT) {
                 set_signal(data, 0, 2, 2); /* BtState=Connected */
                 set_signal(data, 2, 4, 3); /* PairedDevices */
             } else if (sched[i].id == ID_MUX) {
                 set_signal(data, 0, 8, 2);  /* Mux=2 */
-                set_signal(data, 8, 8, 50); /* AmbientLight 50% */
+                /* AmbientLight around 50 % */
+                set_signal(data, 8, 8, (uint32_t)lround((50.0 + 10.0 * sin(t - start)) * 2.0));
             }
 
             if (in_silence)
@@ -230,12 +242,19 @@ int main(int argc, char **argv) {
                 dlc = bad_dlc;
             frame.can_dlc = (uint8_t)dlc;
             memcpy(frame.data, data, (size_t)dlc);
-            if (write(s, &frame, sizeof(frame)) < 0)
-                perror("write");
+            if (write(s, &frame, sizeof(frame)) == (ssize_t)sizeof(frame)) {
+                sched[i].sent++;
+                write_failed = 0;
+            } else if (!write_failed) { /* once per outage, e.g. while the link is down */
+                perror("can_node: write");
+                write_failed = 1;
+            }
         }
         sleep_us(500);
     }
 
+    for (size_t i = 0; i < nsched; i++)
+        printf("tx %s %lu\n", sched[i].name, sched[i].sent);
     close(s);
     return 0;
 }
