@@ -56,8 +56,10 @@ jobs:
       - run: make -C native
       - name: SocketCAN interface vcan0
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
+          sudo modprobe vcan || {
+            sudo apt-get update -q
+            sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
+          }
           bash scripts/setup_vcan.sh
       - name: pytest (coverage gate)
         env:
@@ -87,8 +89,10 @@ jobs:
       - run: make -C native
       - name: SocketCAN interface vcan0
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
+          sudo modprobe vcan || {
+            sudo apt-get update -q
+            sudo apt-get install -yq "linux-modules-extra-$(uname -r)"
+          }
           bash scripts/setup_vcan.sh
       - name: generate suite results JSON
         run: hil run --suite all --config configs/rig_vcan.yaml || true

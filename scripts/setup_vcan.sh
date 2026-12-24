@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bring up a virtual SocketCAN interface (default vcan0). Safe to run repeatedly.
-# Needs root or sudo. Ubuntu keeps the vcan module in linux-modules-extra-$(uname -r).
+# Needs root or sudo. Ubuntu 24.04 and older keep the module in linux-modules-extra-$(uname -r).
 # On other systems than Linux there is nothing to do: the harness uses a virtual bus.
 set -euo pipefail
 
