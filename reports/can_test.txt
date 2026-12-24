@@ -1,0 +1,13 @@
+backend    : socketcan (channel vcan0)
+streaming  : 30.0s ...
+frames rx  : 3182
+frames tx  : 3182
+  AUDIO_STATUS        303 rx
+  BT_STATUS           152 rx
+  DISPLAY_STATUS      303 rx
+  HVAC_STATUS         303 rx
+  VEH_MUX             606 rx
+  VEH_SPEED          1515 rx
+frame loss : 0.000% (0 lost / 1515 expected)
+period     : mean 20.00 ms, jitter +/-1.44 ms (n=1515)
+faults     : 0 finding(s)
