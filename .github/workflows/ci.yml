@@ -65,7 +65,7 @@ jobs:
         env:
           HIL_REQUIRE_VCAN: "1"
         run: |
-          pytest -m "hil and sim" --config configs/rig_vcan.yaml \
+          pytest tests -m "hil and sim" --config configs/rig_vcan.yaml \
             --cov=hilharness --cov-report=term-missing --cov-fail-under=80 \
             --junitxml=results/junit.xml
       - uses: actions/upload-artifact@v4
