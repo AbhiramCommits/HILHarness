@@ -23,6 +23,8 @@ METRIC_SPECS = [
         "min_fault_detection_pct",
         ">=",
     ),
+    ("can_unexpected_findings", "CAN faults on a clean bus", "", False, None, "<="),
+    ("io_pass_rate", "Network and console checks", "%", True, None, ">="),
     ("cpu_pct_max", "Target CPU peak", "%", False, None, "<="),
     ("rss_mb_max", "Target RSS peak", "MiB", False, None, "<="),
     ("suite_pass_rate", "Suite pass rate", "%", True, None, ">="),
@@ -31,6 +33,8 @@ METRIC_SPECS = [
 
 # Fixed thresholds where there is no config gate.
 FIXED_GATES = {
+    "can_unexpected_findings": 0.0,
+    "io_pass_rate": 100.0,
     "suite_pass_rate": 95.0,
     "clean_boot_rate": 100.0,
 }
@@ -55,20 +59,21 @@ def _gate_for(key: str, cfg: RigConfig) -> tuple[float, str] | None:
 
 def collect_current(
     store: MetricsStore, run_id: int | None, results_json: Path | None = None
-) -> tuple[dict[str, float], dict]:
+) -> tuple[dict[str, float | None], dict]:
+    """Current value per metric; ``None`` when it was never measured."""
     run_id = run_id if run_id is not None else store.last_run_id()
 
-    def last(metric: str, agg: str = "max") -> float:
+    def last(metric: str, agg: str = "max") -> float | None:
         st = store.stats(metric, run_id)
-        return float(st.get(agg, 0.0))
+        return float(st[agg]) if st["count"] else None
 
     summary = store.cycle_summary(run_id) if run_id is not None else {}
     non_fault = [c for c in summary.get("items", []) if not c.get("fault_spec")]
     clean_rate = (
-        100.0 * sum(1 for c in non_fault if c["clean_boot"]) / len(non_fault) if non_fault else 0.0
+        100.0 * sum(1 for c in non_fault if c["clean_boot"]) / len(non_fault) if non_fault else None
     )
 
-    suite_pass_rate = 0.0
+    suite_pass_rate = None
     suite_info = {}
     if results_json and Path(results_json).exists():
         suite_info = json.loads(Path(results_json).read_text())
@@ -78,11 +83,14 @@ def collect_current(
         if suite_vals:
             suite_pass_rate = suite_vals[-1]
 
+    io_pass = last("io_pass", "mean")
     values = {
-        "boot_ms_p95": float(summary.get("boot_p95", 0.0)),
+        "boot_ms_p95": float(summary["boot_p95"]) if summary.get("clean") else None,
         "driver_init_ms_p95": last("driver_init_ms", "p95"),
         "can_frame_loss_pct": last("can_frame_loss_pct", "max"),
         "fault_detection_pct": last("fault_detection_pct", "max"),
+        "can_unexpected_findings": last("can_unexpected_findings", "max"),
+        "io_pass_rate": None if io_pass is None else 100.0 * io_pass,
         "cpu_pct_max": last("cpu_pct_max", "max"),
         "rss_mb_max": last("rss_mb_max", "max"),
         "suite_pass_rate": suite_pass_rate,
@@ -120,25 +128,30 @@ def build_report(
     rows = []
     gates_ok = True
     for key, label, unit, higher_better, _attr, _op in METRIC_SPECS:
-        measured = values.get(key, 0.0)
+        measured = values.get(key)
         gate = _gate_for(key, cfg)
         if gate is None:
             gate_thr, op, passed = None, "", True
         else:
             gate_thr, op = gate
-            passed = measured <= gate_thr if op == "<=" else measured >= gate_thr
+            if measured is None:  # nothing measured is not a pass
+                passed = False
+            else:
+                passed = measured <= gate_thr if op == "<=" else measured >= gate_thr
             gates_ok = gates_ok and passed
         base = baseline.get(key, {})
         base_val = base.get("value") if isinstance(base, dict) else base
         delta_pct = (
-            (measured - base_val) / abs(base_val) * 100.0 if base_val not in (None, 0) else None
+            (measured - base_val) / abs(base_val) * 100.0
+            if measured is not None and base_val not in (None, 0)
+            else None
         )
         rows.append(
             {
                 "key": key,
                 "label": label,
                 "unit": unit,
-                "measured": round(measured, 4),
+                "measured": None if measured is None else round(measured, 4),
                 "higher_is_better": higher_better,
                 "gate_threshold": gate_thr,
                 "gate_op": op,
@@ -149,7 +162,7 @@ def build_report(
         )
 
     offenders = check_regressions(
-        {k: v for k, v in values.items() if k not in REGRESSION_EXCLUDE},
+        {k: v for k, v in values.items() if k not in REGRESSION_EXCLUDE and v is not None},
         baseline,
         directions=DIRECTIONS,
         threshold_pct=regression_pct,
@@ -198,10 +211,8 @@ def _write_markdown(report: dict, path: str) -> None:
             result = "PASS" if r["gate_pass"] else "FAIL"
         base = "-" if r["baseline"] is None else f"{r['baseline']:.2f}"
         delta = "-" if r["delta_pct"] is None else f"{r['delta_pct']:+.1f}%"
-        lines.append(
-            f"| {r['label']} | {r['measured']:.2f} {r['unit']} | {gate} | {result} | "
-            f"{base} | {delta} |"
-        )
+        measured = "not measured" if r["measured"] is None else f"{r['measured']:.2f} {r['unit']}"
+        lines.append(f"| {r['label']} | {measured} | {gate} | {result} | " f"{base} | {delta} |")
     lines.append("")
     lines.append(f"### Regression check (threshold {report['regression_pct']:g}%)")
     lines.append("")

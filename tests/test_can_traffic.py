@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import statistics
+import threading
 import time
 
 import pytest
@@ -11,20 +12,30 @@ import pytest
 from hilharness.config import CanConfig
 from hilharness.drivers.canbus import CanBus
 from hilharness.validators.can import detect_faults, fault_kinds
-from simtarget.can_node import CanFaults, PyCanNode
+from simtarget.can_node import CanFaults, make_node
+
+from .conftest import open_vcan
 
 DBC_PATH = "configs/infotainment.dbc"
 UNIQ = itertools.count(1)
 
 
-def make_bus() -> CanBus:
-    cfg = CanConfig(interface=f"test{next(UNIQ)}", dbc_path=DBC_PATH, backend="virtual")
-    return CanBus(cfg)
+@pytest.fixture(params=["virtual", "socketcan"])
+def backend(request) -> str:
+    if request.param == "socketcan":
+        open_vcan().close()  # skips here when there is no interface
+    return request.param
 
 
-def run_capture(faults: CanFaults | None, duration: float, settle: float = 0.2):
-    bus = make_bus()
-    node = PyCanNode(bus.channel, DBC_PATH, faults=faults)
+def make_bus(backend: str) -> CanBus:
+    if backend == "socketcan":
+        return open_vcan()
+    return CanBus(CanConfig(interface=f"test{next(UNIQ)}", dbc_path=DBC_PATH, backend="virtual"))
+
+
+def run_capture(backend: str, faults: CanFaults | None, duration: float, settle: float = 0.2):
+    bus = make_bus(backend)
+    node = make_node(bus, faults)
     node.start()
     try:
         time.sleep(settle)
@@ -82,8 +93,8 @@ def test_dbc_decode_roundtrip_every_signal():
 
 @pytest.mark.hil
 @pytest.mark.sim
-def test_periodicity_under_load():
-    _bus, _node, frames = run_capture(None, duration=2.0)
+def test_periodicity_under_load(backend):
+    _bus, node, frames = run_capture(backend, None, duration=2.0)
     veh = sorted(f.timestamp for f in frames if f.arbitration_id == 0x100)
     assert len(veh) >= 30
     periods = [(b - a) * 1000.0 for a, b in zip(veh, veh[1:], strict=False)]
@@ -94,9 +105,9 @@ def test_periodicity_under_load():
 
 @pytest.mark.hil
 @pytest.mark.sim
-def test_diagnostic_request_response():
-    bus = make_bus()
-    node = PyCanNode(bus.channel, DBC_PATH)
+def test_diagnostic_request_response(backend):
+    bus = make_bus(backend)
+    node = make_node(bus)
     node.start()
     try:
         time.sleep(0.2)
@@ -133,29 +144,54 @@ FAULT_CASES = [
 @pytest.mark.hil
 @pytest.mark.sim
 @pytest.mark.parametrize("name,faults,expected_kind", FAULT_CASES, ids=[c[0] for c in FAULT_CASES])
-def test_each_fault_type_is_detected(name, faults, expected_kind):
-    _bus, _node, frames = run_capture(faults, duration=2.0, settle=0.3)
-    kinds = fault_kinds(detect_faults(frames, db=_bus.dbc))
+def test_each_fault_type_is_detected(backend, name, faults, expected_kind):
+    _bus, _node, frames = run_capture(backend, faults, duration=2.0, settle=0.3)
+    kinds = fault_kinds(detect_faults(frames, db=_bus.dbc, window=_bus.window))
     assert expected_kind in kinds, f"{name}: expected {expected_kind}, got {kinds}"
 
 
 @pytest.mark.hil
 @pytest.mark.sim
-def test_fault_detection_rate_is_complete():
-    rate = 0
-    for _name, faults, expected_kind in FAULT_CASES:
-        bus, _node, frames = run_capture(faults, duration=1.5, settle=0.3)
-        kinds = fault_kinds(detect_faults(frames, db=bus.dbc))
-        if expected_kind in kinds:
-            rate += 1
-    pct = 100.0 * rate / len(FAULT_CASES)
-    print(f"\nfault detection rate: {rate}/{len(FAULT_CASES)} = {pct:.0f}%")
-    assert pct >= 80.0
+def test_clean_stream_has_no_faults(backend):
+    bus, node, frames = run_capture(backend, None, duration=2.0)
+    findings = detect_faults(frames, db=bus.dbc, window=bus.window)
+    assert findings == [], f"unexpected findings: {[f.kind for f in findings]}"
+    assert sum(node.tx_counts.values()) >= len(frames) > 100
 
 
 @pytest.mark.hil
 @pytest.mark.sim
-def test_clean_stream_has_no_faults():
-    bus, _node, frames = run_capture(None, duration=2.0)
-    findings = detect_faults(frames, db=bus.dbc)
-    assert findings == [], f"unexpected findings: {[f.kind for f in findings]}"
+def test_dead_bus_is_a_fault(backend):
+    """Nobody sends: that must not read as a clean bus with no loss."""
+    bus = make_bus(backend)
+    try:
+        frames = bus.stream(0.5)
+    finally:
+        bus.close()
+    assert frames == []
+    assert fault_kinds(detect_faults(frames, db=bus.dbc, window=bus.window)) == {"BusSilence"}
+    assert bus.sequence_loss_stats(frames)["loss_pct"] == 100.0
+
+
+@pytest.mark.hil
+@pytest.mark.sim
+def test_bus_that_dies_during_the_capture_is_a_fault(backend):
+    bus = make_bus(backend)
+    node = make_node(bus)
+    node.start()
+    timer = threading.Timer(0.6, node.stop)
+    timer.start()
+    try:
+        frames = bus.stream(1.2)
+    finally:
+        timer.join()
+        bus.close()
+    assert frames
+    assert "BusSilence" in fault_kinds(detect_faults(frames, db=bus.dbc, window=bus.window))
+
+
+@pytest.mark.hil
+@pytest.mark.sim
+def test_missing_socketcan_interface_is_an_error():
+    with pytest.raises(RuntimeError, match="nocan7"):
+        CanBus(CanConfig(interface="nocan7", dbc_path=DBC_PATH, backend="socketcan"))

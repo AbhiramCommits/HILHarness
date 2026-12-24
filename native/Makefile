@@ -19,7 +19,7 @@ bootprobe: bootprobe.c
 	$(CC) $(CFLAGS) -o $@ $<
 
 can_node: can_node.c
-	$(CC) $(CFLAGS) -o $@ $<
+	$(CC) $(CFLAGS) -o $@ $< -lm
 
 clean:
 	rm -f bootprobe can_node

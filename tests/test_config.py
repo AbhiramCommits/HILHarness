@@ -66,3 +66,11 @@ def test_derived_paths():
     assert cfg.results_path.name == "results"
     assert cfg.sandbox.name == "dut_root"
     assert cfg.transcripts_dir.name == "transcripts"
+
+
+@pytest.mark.hil
+@pytest.mark.sim
+def test_hardware_rig_never_uses_a_virtual_bus():
+    assert RigConfig(target="hw").can.backend == "socketcan"
+    with pytest.raises(ValidationError):
+        RigConfig(target="hw", can=CanConfig(backend="virtual"))

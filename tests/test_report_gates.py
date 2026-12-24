@@ -12,13 +12,16 @@ from hilharness.report.regress import check_regressions
 from hilharness.report.release import build_baseline, build_report
 
 
-def _make_store(path, boot_ms: float) -> None:
+def _make_store(path, boot_ms: float, can_loss: float | None = 0.0) -> None:
     store = MetricsStore(path)
     run = store.new_run("soak")
     for i in range(1, 21):
         store.record_cycle(run, i, True, boot_ms, 5.0, "")
     store.record_measurement(run, "driver_init_ms", 120.0, "ms", tags={"driver": "display"})
-    store.record_measurement(run, "can_frame_loss_pct", 0.0, "%")
+    if can_loss is not None:
+        store.record_measurement(run, "can_frame_loss_pct", can_loss, "%")
+    store.record_measurement(run, "can_unexpected_findings", 0.0, "count")
+    store.record_measurement(run, "io_pass", 1.0, "bool")
     store.record_measurement(run, "fault_detection_pct", 100.0, "%")
     store.record_measurement(run, "cpu_pct_max", 150.0, "%")
     store.record_measurement(run, "rss_mb_max", 45.0, "MiB")
@@ -26,9 +29,9 @@ def _make_store(path, boot_ms: float) -> None:
     store.close()
 
 
-def _paths(tmp_path, boot_ms, results_pass=100.0):
+def _paths(tmp_path, boot_ms, results_pass=100.0, can_loss=0.0):
     store = tmp_path / "hil.db"
-    _make_store(store, boot_ms)
+    _make_store(store, boot_ms, can_loss)
     results = tmp_path / "hil_results.json"
     results.write_text(json.dumps({"pass_rate": results_pass}))
     return {
@@ -109,3 +112,13 @@ def test_regress_directions():
     )
     kinds = {o["metric"] for o in offenders}
     assert kinds == {"boot_ms_p95", "fault_detection_pct"}
+
+
+@pytest.mark.hil
+@pytest.mark.sim
+@pytest.mark.parametrize("can_loss", [100.0, None], ids=["dead bus", "never measured"])
+def test_report_nogo_without_a_working_can_bus(tmp_path, can_loss):
+    report, code = build_report(RigConfig(), **_paths(tmp_path, 5000.0, can_loss=can_loss))
+    assert (report["verdict"], code) == ("NO-GO", 1)
+    failed = [m["key"] for m in report["metrics"] if not m["gate_pass"]]
+    assert failed == ["can_frame_loss_pct"]

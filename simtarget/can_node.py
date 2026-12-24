@@ -1,6 +1,6 @@
-"""Python ECU CAN node (fallback when SocketCAN is unavailable).
+"""The simulated ECU on the CAN bus: Python on a virtual bus, C on SocketCAN.
 
-Mirrors the behaviour of ``native/can_node.c``: transmits periodic infotainment
+:class:`PyCanNode` mirrors ``native/can_node.c``: it transmits periodic infotainment
 frames, answers diagnostic requests, and supports the same fault-injection
 flags. Runs on python-can's in-process ``virtual`` bus, so it shares a channel
 with :class:`~hilharness.drivers.canbus.CanBus` in the same process.
@@ -9,6 +9,9 @@ with :class:`~hilharness.drivers.canbus.CanBus` in the same process.
 from __future__ import annotations
 
 import random
+import re
+import shutil
+import subprocess
 import threading
 import time
 from dataclasses import dataclass
@@ -29,6 +32,7 @@ TX_SCHEDULE: list[tuple[str, float]] = [
 
 DIAG_REQUEST_ID = 0x7DF
 DIAG_RESPONSE_ID = 0x7E8
+NATIVE_NODE = Path(__file__).resolve().parent.parent / "native" / "can_node"
 
 
 @dataclass
@@ -158,7 +162,8 @@ class PyCanNode:
             for name, period_ms in TX_SCHEDULE:
                 if now < next_send[name]:
                     continue
-                next_send[name] = now + period_ms / 1000.0
+                # Keep the rate without drift, but send no burst after a stall.
+                next_send[name] = max(next_send[name] + period_ms / 1000.0, now)
                 # Build first so the rolling counter advances even when the
                 # frame is dropped -- otherwise a drop is invisible.
                 try:
@@ -211,6 +216,48 @@ class PyCanNode:
                 self.diag_responses += 1
             except (can.CanError, Exception):
                 pass
+
+
+class NativeCanNode:
+    """Runs ``native/can_node`` as a separate process on a SocketCAN interface."""
+
+    def __init__(self, interface: str, faults: CanFaults | None = None) -> None:
+        self.interface = interface
+        self.faults = faults or CanFaults()
+        self.tx_counts: dict[str, int] = {}
+        self._proc: subprocess.Popen[str] | None = None
+
+    def start(self) -> None:
+        binary = shutil.which("can_node") or str(NATIVE_NODE)
+        args = [binary, "--iface", self.interface]
+        f = self.faults
+        for flag, value in (
+            ("--drop-rate", f.drop_rate or None),
+            ("--stale-signal", f.stale_signal),
+            ("--bad-dlc", f.bad_dlc),
+            ("--out-of-range", f.out_of_range),
+            ("--silence-ms", f.silence_ms or None),
+        ):
+            if value is not None:
+                args += [flag, str(value)]
+        self._proc = subprocess.Popen(args, stdout=subprocess.PIPE, text=True)
+
+    def stop(self) -> None:
+        if self._proc is None:
+            return
+        self._proc.terminate()
+        out, _ = self._proc.communicate(timeout=5.0)
+        self.tx_counts = {name: int(n) for name, n in re.findall(r"^tx (\w+) (\d+)$", out, re.M)}
+        code, self._proc = self._proc.returncode, None
+        if code != 0:
+            raise RuntimeError(f"can_node on {self.interface} exited with {code}")
+
+
+def make_node(bus, faults: CanFaults | None = None) -> PyCanNode | NativeCanNode:
+    """The ECU for this bus: it has to join the same bus the harness listens on."""
+    if bus.backend == "socketcan":
+        return NativeCanNode(bus.channel, faults)
+    return PyCanNode(bus.channel, bus.cfg.dbc_path, faults=faults)
 
 
 def build_faults_from_flags(

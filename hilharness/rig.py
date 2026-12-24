@@ -76,6 +76,11 @@ class Rig:
             self._can = CanBus(self.cfg.can)
         return self._can
 
+    def close_can(self) -> None:
+        if self._can is not None:
+            self._can.close()
+            self._can = None
+
     def net(self) -> NetCtl:
         if self._net is None:
             self._net = NetCtl(self.cfg.net)

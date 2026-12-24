@@ -33,7 +33,7 @@ can:
   interface: can0
   bitrate: 500000
   dbc_path: configs/infotainment.dbc
-  backend: auto
+  backend: socketcan   # no virtual fallback on real hardware
 
 net:
   host: 192.168.10.20  # DUT control daemon

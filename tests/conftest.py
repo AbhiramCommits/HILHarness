@@ -8,18 +8,19 @@ a red build is debuggable.
 from __future__ import annotations
 
 import itertools
+import os
 import time
 from pathlib import Path
 
 import pytest
 
-from hilharness.config import RigConfig
+from hilharness.config import CanConfig, RigConfig
 from hilharness.drivers.canbus import CanBus
 from hilharness.drivers.console import ConsoleShell
 from hilharness.drivers.netctl import NetCtl
 from hilharness.rig import Rig
 from hilharness.validators.boot import validate_boot
-from simtarget.can_node import PyCanNode
+from simtarget.can_node import make_node
 
 TRANSCRIPTS: list[str] = []
 FAULTS: str = ""
@@ -121,6 +122,16 @@ def net(rig, booted):
     client.close()
 
 
+def open_vcan() -> CanBus:
+    """The real SocketCAN interface; skips without one unless HIL_REQUIRE_VCAN is set."""
+    try:
+        return CanBus(CanConfig(interface="vcan0", backend="socketcan"))
+    except RuntimeError as exc:
+        if os.environ.get("HIL_REQUIRE_VCAN"):
+            raise
+        pytest.skip(str(exc))
+
+
 @pytest.fixture
 def can_bus(cfg) -> CanBus:
     bus = CanBus(cfg.can)
@@ -130,7 +141,7 @@ def can_bus(cfg) -> CanBus:
 
 @pytest.fixture
 def can_node(can_bus):
-    node = PyCanNode(can_bus.channel, can_bus.cfg.dbc_path)
+    node = make_node(can_bus)
     node.start()
     time.sleep(0.2)
     yield node

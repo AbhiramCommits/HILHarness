@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from ..drivers.canbus import CanFrame
 
 # Signals expected to change continuously; used for staleness detection.
-DEFAULT_VARYING = {"VehicleSpeed", "EngineRpm", "CabinTemp", "AmbientLight"}
+DEFAULT_VARYING = {"VehicleSpeed", "EngineRpm", "AmbientLight"}
 
 
 @dataclass
@@ -97,8 +97,13 @@ def detect_faults(
     varying_signals: set[str] | None = None,
     silence_threshold_ms: float = 150.0,
     stale_frames: int = 6,
+    window: tuple[float, float] | None = None,
 ) -> list[Finding]:
-    """Return typed findings for a captured stream."""
+    """Return typed findings for a captured stream.
+
+    ``window`` is the wall-clock start and end of the capture. With it, a bus that
+    was silent at the start, at the end or throughout is found as well.
+    """
     findings: list[Finding] = []
     varying = varying_signals if varying_signals is not None else DEFAULT_VARYING
 
@@ -180,10 +185,12 @@ def detect_faults(
                     )
                 )
 
-    # BusSilence -- gaps between any consecutive frames.
-    ordered = sorted(stream, key=lambda f: f.timestamp)
-    for a, b in zip(ordered, ordered[1:], strict=False):
-        gap_ms = (b.timestamp - a.timestamp) * 1000.0
+    # BusSilence -- gaps between consecutive frames and the ends of the window.
+    times = sorted(f.timestamp for f in stream)
+    if window is not None:
+        times = [window[0], *times, window[1]]
+    for a, b in zip(times, times[1:], strict=False):
+        gap_ms = (b - a) * 1000.0
         if gap_ms > silence_threshold_ms:
             findings.append(
                 Finding(
